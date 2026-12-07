@@ -8,7 +8,7 @@ export default {
         panel: '#121212',
         elevated: '#1a1a1a',
         hover: '#2a2a2a',
-        accent: '#1ed760',
+        accent: '#2dd4bf',
         muted: '#b3b3b3'
       }
     }
