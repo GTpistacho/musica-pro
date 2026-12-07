@@ -82,3 +82,13 @@ export interface Playlist {
   name: string
   trackIds: string[] // en orden de reproducción
 }
+
+export interface SeparationStatus {
+  supported: boolean // hay herramienta para este sistema operativo
+  installed: boolean // ejecutable y modelo instalados
+}
+
+export interface StemUrls {
+  vocals: string
+  accompaniment: string
+}

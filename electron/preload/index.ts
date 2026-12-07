@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type LyricsResult } from '../../shared/ipc'
-import type { Playlist, OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '../../shared/types'
+import type { SeparationStatus, StemUrls, Playlist, OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '../../shared/types'
 
 const call = <T>(channel: string, ...args: unknown[]): Promise<T> => ipcRenderer.invoke(channel, ...args)
 
@@ -27,6 +27,12 @@ contextBridge.exposeInMainWorld('api', {
       ipcRenderer.on(IPC.downloadsUpdate, h)
       return () => ipcRenderer.removeListener(IPC.downloadsUpdate, h)
     }
+  },
+  separation: {
+    status: () => call<SeparationStatus>(IPC.separationStatus),
+    install: () => call<SeparationStatus>(IPC.separationInstall),
+    run: (trackId: string) => call<StemUrls>(IPC.separationRun, trackId),
+    cached: (trackId: string) => call<StemUrls | null>(IPC.separationCached, trackId)
   },
   search: {
     online: (query: string) => call<OnlineResult[]>(IPC.searchOnline, query)

@@ -32,6 +32,13 @@ export class AudioEngine {
   private orbitTimer: number | null = null
   private orbitAngle = 0
 
+  // Stems de IA: el elemento principal reproduce el acompañamiento y este, la voz.
+  private vocalsEl: HTMLAudioElement
+  private vocalsGain: GainNode
+  private stemsActive = false
+  private stemToken = 0
+  private originalSrc = ''
+
   private listeners: Partial<Events> = {}
 
   constructor() {
@@ -67,6 +74,14 @@ export class AudioEngine {
     lMinusR.connect(merge, 0, 0)
     rMinusL.connect(merge, 0, 1)
     merge.connect(this.vocalWet).connect(this.vocalMix)
+
+    // --- Stem de voz (IA) ---
+    this.vocalsEl = new Audio()
+    this.vocalsEl.crossOrigin = 'anonymous'
+    this.vocalsEl.preload = 'auto'
+    this.vocalsGain = this.ctx.createGain()
+    this.vocalsGain.gain.value = 0
+    this.ctx.createMediaElementSource(this.vocalsEl).connect(this.vocalsGain).connect(this.vocalMix)
 
     // --- Ecualizador ---
     this.eq = EQ_FREQUENCIES.map((f, i) => {
@@ -111,6 +126,18 @@ export class AudioEngine {
     this.media.addEventListener('loadedmetadata', () =>
       this.listeners.time?.(this.media.currentTime, this.media.duration || 0)
     )
+    this.media.addEventListener('play', () => {
+      if (this.stemsActive) void this.vocalsEl.play().catch(() => undefined)
+    })
+    this.media.addEventListener('pause', () => this.vocalsEl.pause())
+    this.media.addEventListener('seeked', () => {
+      if (this.stemsActive) this.vocalsEl.currentTime = this.media.currentTime
+    })
+    this.media.addEventListener('timeupdate', () => {
+      // Corrige la deriva entre los dos elementos si supera 150 ms.
+      if (this.stemsActive && !this.media.paused && Math.abs(this.vocalsEl.currentTime - this.media.currentTime) > 0.15)
+        this.vocalsEl.currentTime = this.media.currentTime
+    })
     this.media.addEventListener('play', () => this.listeners.state?.(true))
     this.media.addEventListener('pause', () => this.listeners.state?.(false))
     this.media.addEventListener('ended', () => this.listeners.ended?.())
@@ -121,6 +148,8 @@ export class AudioEngine {
   }
 
   load(src: string): void {
+    this.resetStems()
+    this.originalSrc = src
     this.media.src = src
     this.media.load()
   }
@@ -170,6 +199,78 @@ export class AudioEngine {
       clearInterval(this.orbitTimer)
       this.orbitTimer = null
     }
+  }
+
+  private resetStems(): void {
+    this.stemToken++
+    this.stemsActive = false
+    this.vocalsEl.pause()
+    this.vocalsEl.removeAttribute('src')
+    this.vocalsGain.gain.value = 0
+  }
+
+  private ready(el: HTMLMediaElement): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (el.readyState >= 1) return resolve()
+      const timer = setTimeout(() => done(new Error('Tiempo de espera al cargar el audio')), 15000)
+      const ok = () => done()
+      const fail = () => done(new Error('No se pudo cargar el audio separado'))
+      const done = (err?: Error) => {
+        clearTimeout(timer)
+        el.removeEventListener('loadedmetadata', ok)
+        el.removeEventListener('error', fail)
+        err ? reject(err) : resolve()
+      }
+      el.addEventListener('loadedmetadata', ok)
+      el.addEventListener('error', fail)
+    })
+  }
+
+  /** Cambia a acompañamiento + voz (con `vocalLevel` de 0 a 1) manteniendo la posición. */
+  async enableStems(urls: { vocals: string; accompaniment: string }, vocalLevel: number): Promise<void> {
+    const token = ++this.stemToken
+    const t = this.media.currentTime
+    const wasPlaying = !this.media.paused
+    this.media.pause()
+    this.vocalsEl.src = urls.vocals
+    this.vocalsEl.load()
+    this.media.src = urls.accompaniment
+    this.media.load()
+    try {
+      await Promise.all([this.ready(this.media), this.ready(this.vocalsEl)])
+    } catch (e) {
+      if (token === this.stemToken) await this.restoreOriginal(t, wasPlaying)
+      throw e
+    }
+    if (token !== this.stemToken) return // cambió la pista mientras cargaba
+    this.stemsActive = true
+    this.media.currentTime = t
+    this.vocalsEl.currentTime = t
+    this.setStemVocalLevel(vocalLevel)
+    if (wasPlaying) await this.play()
+  }
+
+  async disableStems(): Promise<void> {
+    if (!this.stemsActive) return
+    const t = this.media.currentTime
+    const wasPlaying = !this.media.paused
+    this.media.pause()
+    this.resetStems()
+    await this.restoreOriginal(t, wasPlaying)
+  }
+
+  private async restoreOriginal(t: number, wasPlaying: boolean): Promise<void> {
+    this.stemsActive = false
+    this.vocalsEl.pause()
+    this.media.src = this.originalSrc
+    this.media.load()
+    await this.ready(this.media)
+    this.media.currentTime = t
+    if (wasPlaying) await this.play()
+  }
+
+  setStemVocalLevel(level: number): void {
+    this.vocalsGain.gain.setTargetAtTime(Math.min(1, Math.max(0, level)), this.ctx.currentTime, 0.03)
   }
 
   private makeImpulse(seconds: number, decay: number): AudioBuffer {

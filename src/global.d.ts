@@ -1,5 +1,5 @@
 import type { LyricsResult } from '@shared/ipc'
-import type { Playlist, OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
+import type { SeparationStatus, StemUrls, Playlist, OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
 
 declare global {
   interface Window {
@@ -21,6 +21,12 @@ declare global {
         tools: () => Promise<ToolStatus>
         installTools: () => Promise<ToolStatus>
         onUpdate: (cb: (job: DownloadJob) => void) => () => void
+      }
+      separation: {
+        status: () => Promise<SeparationStatus>
+        install: () => Promise<SeparationStatus>
+        run: (trackId: string) => Promise<StemUrls>
+        cached: (trackId: string) => Promise<StemUrls | null>
       }
       search: {
         online: (query: string) => Promise<OnlineResult[]>

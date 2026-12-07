@@ -1,11 +1,11 @@
 import { app, BrowserWindow } from 'electron'
-import ffmpegStatic from 'ffmpeg-static'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { ChildProcess } from 'node:child_process'
 import { IPC } from '../../../shared/ipc'
 import type { DownloadJob, DownloadRequest, OnlineResult, ToolStatus } from '../../../shared/types'
+import { ffmpegPath } from '../ffmpeg'
 import { getDb } from '../database'
 import { importPaths, libraryRoot } from '../library'
 import { binaryPath, buildArgs, getVersion, installYtdlp, runSearch, runYtdlp, validateUrl } from './ytdlp'
@@ -15,12 +15,6 @@ const jobs = new Map<string, DownloadJob>()
 const children = new Map<string, ChildProcess>()
 
 const binDir = () => join(app.getPath('userData'), 'bin')
-const ffmpegPath = (): string | null => {
-  if (!ffmpegStatic) return null
-  // En la app empaquetada los binarios viven fuera del asar.
-  const p = ffmpegStatic.replace('app.asar', 'app.asar.unpacked')
-  return existsSync(p) ? p : null
-}
 
 function emit(job: DownloadJob): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.downloadsUpdate, job)

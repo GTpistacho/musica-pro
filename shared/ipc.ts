@@ -32,6 +32,10 @@ export const IPC = {
   updateGet: 'update:get',
   updateCheck: 'update:check',
   updateInstall: 'update:install',
+  separationStatus: 'separation:status',
+  separationInstall: 'separation:install',
+  separationRun: 'separation:run',
+  separationCached: 'separation:cached',
   lyricsGet: 'lyrics:get',
   lyricsImport: 'lyrics:import'
 } as const

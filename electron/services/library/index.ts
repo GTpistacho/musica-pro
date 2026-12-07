@@ -7,6 +7,7 @@ import { AUDIO_EXT, MEDIA_SCHEME, VIDEO_EXT } from '../../../shared/ipc'
 import type { Folder, Track } from '../../../shared/types'
 import { getDb } from '../database'
 import * as pl from './playlists'
+import { isStemPath, removeStems } from '../separation'
 
 export const libraryRoot = () => join(app.getPath('music'), 'Musica.Pro')
 export const coversDir = () => join(app.getPath('userData'), 'covers')
@@ -33,7 +34,7 @@ function toTrack(r: Row): Track {
 /** Solo se sirven archivos de la biblioteca o carátulas. */
 export function isServable(path: string): boolean {
   const p = resolve(path)
-  if (p.startsWith(coversDir() + sep)) return true
+  if (p.startsWith(coversDir() + sep) || isStemPath(p)) return true
   return getDb().prepare('SELECT 1 FROM tracks WHERE path = ?').get(p) !== undefined
 }
 
@@ -105,6 +106,7 @@ export async function importDirectory(dir: string): Promise<Track[]> {
 
 export function removeTrack(id: string): void {
   getDb().prepare('DELETE FROM tracks WHERE id = ?').run(Number(id))
+  removeStems(id)
 }
 
 export function updateTrack(id: string, patch: { title?: string; artist?: string; album?: string }): Track {

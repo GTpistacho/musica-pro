@@ -5,6 +5,7 @@ import {
   addToPlaylist, applySuggestion, createFolder, createPlaylist, deleteFolder, deletePlaylist, listPlaylists, removeFromPlaylist, renamePlaylist, reorderPlaylist, ensureLibraryRoot, importDirectory, importPaths, isServable,
   listFolders, listTracks, moveTrack, removeTrack, renameFolder, updateTrack
 } from '../services/library'
+import { cachedStems, installSeparation, separateTrack, separationStatus } from '../services/separation'
 import { aiStatus, recommend, saveKey, suggestOrganization } from '../services/ai'
 import { checkForUpdates, getUpdateState, installUpdate } from '../services/updater'
 import { addJob, cancelJob, clearFinished, installTools, listJobs, searchOnline, toolStatus } from '../services/downloader'
@@ -66,6 +67,10 @@ export function setupMedia(): void {
     await installTools()
     return toolStatus()
   })
+  ipcMain.handle(IPC.separationStatus, () => separationStatus())
+  ipcMain.handle(IPC.separationInstall, () => installSeparation())
+  ipcMain.handle(IPC.separationRun, (_e, id: string) => separateTrack(String(id)))
+  ipcMain.handle(IPC.separationCached, (_e, id: string) => cachedStems(String(id)))
   ipcMain.handle(IPC.aiStatus, () => aiStatus())
   ipcMain.handle(IPC.aiSaveKey, (_e, key: string) => saveKey(String(key ?? '')))
   ipcMain.handle(IPC.aiOrganize, () => suggestOrganization())
