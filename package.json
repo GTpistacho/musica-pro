@@ -1,6 +1,6 @@
 {
   "name": "musica-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Musica.Pro - reproductor y descargador de música y video",
   "main": "./out/main/index.js",
   "private": true,
