@@ -6,8 +6,12 @@ import { registerMediaScheme, setupMedia } from './media'
 
 registerMediaScheme()
 
+// En desarrollo se usa el icono de build/; empaquetada, electron-builder lo incrusta.
+const devIcon = join(app.getAppPath(), 'build/icon.png')
+
 function createWindow(): void {
   const win = new BrowserWindow({
+    ...(app.isPackaged ? {} : { icon: devIcon }),
     width: 1280,
     height: 800,
     minWidth: 960,
@@ -35,6 +39,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(devIcon)
   loadEnvFiles()
   setupMedia()
   createWindow()

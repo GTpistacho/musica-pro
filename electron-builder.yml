@@ -2,6 +2,7 @@ appId: pro.musica.app
 productName: Musica.Pro
 directories:
   output: dist
+  buildResources: build # icon.png (1024x1024) se convierte a .icns/.ico automáticamente
 files:
   - out/**
   - package.json
