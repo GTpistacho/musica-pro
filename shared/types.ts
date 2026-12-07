@@ -67,3 +67,12 @@ export type UpdateState =
   | { status: 'available' | 'downloading'; version: string; next: string; percent: number }
   | { status: 'ready'; version: string; next: string }
   | { status: 'error'; version: string; message: string }
+
+export interface OnlineResult {
+  id: string
+  title: string
+  channel: string
+  durationSec: number
+  thumbnail: string | null
+  url: string
+}

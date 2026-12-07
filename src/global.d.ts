@@ -1,5 +1,5 @@
 import type { LyricsResult } from '@shared/ipc'
-import type { AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
+import type { OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
 
 declare global {
   interface Window {
@@ -21,6 +21,9 @@ declare global {
         tools: () => Promise<ToolStatus>
         installTools: () => Promise<ToolStatus>
         onUpdate: (cb: (job: DownloadJob) => void) => () => void
+      }
+      search: {
+        online: (query: string) => Promise<OnlineResult[]>
       }
       ai: {
         status: () => Promise<AiStatus>

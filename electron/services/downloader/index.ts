@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { ChildProcess } from 'node:child_process'
 import { IPC } from '../../../shared/ipc'
-import type { DownloadJob, DownloadRequest, ToolStatus } from '../../../shared/types'
+import type { DownloadJob, DownloadRequest, OnlineResult, ToolStatus } from '../../../shared/types'
 import { getDb } from '../database'
 import { importPaths, libraryRoot } from '../library'
-import { binaryPath, buildArgs, getVersion, installYtdlp, runYtdlp, validateUrl } from './ytdlp'
+import { binaryPath, buildArgs, getVersion, installYtdlp, runSearch, runYtdlp, validateUrl } from './ytdlp'
 
 const MAX_CONCURRENT = 2
 const jobs = new Map<string, DownloadJob>()
@@ -110,4 +110,10 @@ async function run(job: DownloadJob): Promise<void> {
   } catch (e) {
     patch(job, { status: 'error', error: `Descargado pero no se pudo añadir a la biblioteca: ${(e as Error).message}` })
   }
+}
+
+export async function searchOnline(query: string): Promise<OnlineResult[]> {
+  const bin = binaryPath(binDir())
+  if (!existsSync(bin)) throw new Error('Falta yt-dlp. Instálalo desde la página de Descargas.')
+  return runSearch(bin, String(query ?? ''))
 }

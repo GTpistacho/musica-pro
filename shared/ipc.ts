@@ -15,6 +15,7 @@ export const IPC = {
   downloadsClear: 'downloads:clear',
   downloadsTools: 'downloads:tools',
   downloadsInstall: 'downloads:install',
+  searchOnline: 'search:online',
   downloadsUpdate: 'downloads:update',
   aiStatus: 'ai:status',
   aiSaveKey: 'ai:save-key',

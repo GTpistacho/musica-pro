@@ -156,3 +156,78 @@ export function runYtdlp(binPath: string, args: string[], h: RunHandlers): RunRe
   })
   return { child, done }
 }
+
+// ---------- Búsqueda en línea ----------
+export interface SearchResult {
+  id: string
+  title: string
+  channel: string
+  durationSec: number
+  thumbnail: string | null
+  url: string
+}
+
+export function buildSearchArgs(query: string, limit: number): string[] {
+  const q = query.replace(/[\r\n]+/g, ' ').trim().slice(0, 200)
+  if (!q) throw new Error('Escribe qué quieres buscar')
+  // El prefijo "ytsearchN:" y "--" impiden que la consulta se interprete como opción.
+  return ['--flat-playlist', '--dump-json', '--no-warnings', '--', `ytsearch${limit}:${q}`]
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '')
+
+export function parseSearchOutput(out: string): SearchResult[] {
+  const results: SearchResult[] = []
+  for (const line of out.split('\n')) {
+    if (!line.trim().startsWith('{')) continue
+    let j: Record<string, unknown>
+    try {
+      j = JSON.parse(line)
+    } catch {
+      continue
+    }
+    const id = str(j.id)
+    const rawUrl = str(j.webpage_url) || str(j.url) || (id ? `https://www.youtube.com/watch?v=${id}` : '')
+    let url: string
+    try {
+      url = validateUrl(rawUrl)
+    } catch {
+      continue
+    }
+    const thumbs = Array.isArray(j.thumbnails) ? (j.thumbnails as Record<string, unknown>[]) : []
+    const thumb = str(j.thumbnail) || str(thumbs.at(-1)?.url)
+    results.push({
+      id: id || url,
+      title: str(j.title) || url,
+      channel: str(j.channel) || str(j.uploader),
+      durationSec: typeof j.duration === 'number' ? j.duration : 0,
+      thumbnail: thumb.startsWith('https://') ? thumb : null,
+      url
+    })
+  }
+  return results
+}
+
+export function runSearch(binPath: string, query: string, limit = 10, timeoutMs = 30_000): Promise<SearchResult[]> {
+  const args = buildSearchArgs(query, limit)
+  return new Promise((resolve, reject) => {
+    const child = spawn(binPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let out = ''
+    let err = ''
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM')
+      reject(new Error('La búsqueda tardó demasiado'))
+    }, timeoutMs)
+    child.stdout.on('data', (d: Buffer) => (out += d.toString('utf8')))
+    child.stderr.on('data', (d: Buffer) => (err = (err + d.toString('utf8')).slice(-2000)))
+    child.on('error', (e) => {
+      clearTimeout(timer)
+      reject(new Error(`No se pudo ejecutar yt-dlp: ${e.message}`))
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code !== 0 && !out.trim()) reject(new Error(err.trim().split('\n').slice(-1)[0] || `yt-dlp terminó con código ${code}`))
+      else resolve(parseSearchOutput(out))
+    })
+  })
+}

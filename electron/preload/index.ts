@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type LyricsResult } from '../../shared/ipc'
-import type { AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '../../shared/types'
+import type { OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '../../shared/types'
 
 const call = <T>(channel: string, ...args: unknown[]): Promise<T> => ipcRenderer.invoke(channel, ...args)
 
@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld('api', {
       ipcRenderer.on(IPC.downloadsUpdate, h)
       return () => ipcRenderer.removeListener(IPC.downloadsUpdate, h)
     }
+  },
+  search: {
+    online: (query: string) => call<OnlineResult[]>(IPC.searchOnline, query)
   },
   ai: {
     status: () => call<AiStatus>(IPC.aiStatus),

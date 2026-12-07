@@ -7,7 +7,7 @@ import {
 } from '../services/library'
 import { aiStatus, recommend, saveKey, suggestOrganization } from '../services/ai'
 import { checkForUpdates, getUpdateState, installUpdate } from '../services/updater'
-import { addJob, cancelJob, clearFinished, installTools, listJobs, toolStatus } from '../services/downloader'
+import { addJob, cancelJob, clearFinished, installTools, listJobs, searchOnline, toolStatus } from '../services/downloader'
 import { getLyrics, importLrcFile } from '../services/lyrics'
 
 export function registerMediaScheme(): void {
@@ -56,6 +56,7 @@ export function setupMedia(): void {
   ipcMain.handle(IPC.libraryMove, (_e, id: string, folderId: string | null) =>
     moveTrack(String(id), folderId === null ? null : String(folderId))
   )
+  ipcMain.handle(IPC.searchOnline, (_e, q: string) => searchOnline(String(q ?? '')))
   ipcMain.handle(IPC.downloadsList, () => listJobs())
   ipcMain.handle(IPC.downloadsAdd, (_e, req) => addJob(req))
   ipcMain.handle(IPC.downloadsCancel, (_e, id: string) => cancelJob(String(id)))
