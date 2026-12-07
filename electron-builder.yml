@@ -1,0 +1,24 @@
+appId: pro.musica.app
+productName: Musica.Pro
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+# ffmpeg debe quedar fuera del asar para poder ejecutarse.
+asarUnpack:
+  - node_modules/ffmpeg-static/**
+mac:
+  category: public.app-category.music
+  target:
+    - dmg
+    - zip # el zip es necesario para el auto-updater en macOS
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Audio
+# Owner/repo se infieren de package.json ("repository") o del remoto de git.
+publish:
+  provider: github
+  releaseType: release
