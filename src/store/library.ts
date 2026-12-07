@@ -1,9 +1,10 @@
 import { create } from 'zustand'
-import type { Folder, Track } from '@shared/types'
+import type { Folder, Playlist, Track } from '@shared/types'
 
 interface LibraryState {
   tracks: Track[]
   folders: Folder[]
+  playlists: Playlist[]
   loaded: boolean
   error: string | null
   load: () => Promise<void>
@@ -15,6 +16,12 @@ interface LibraryState {
   createFolder: (name: string) => Promise<void>
   renameFolder: (id: string, name: string) => Promise<void>
   deleteFolder: (id: string) => Promise<void>
+  createPlaylist: (name: string) => Promise<void>
+  renamePlaylist: (id: string, name: string) => Promise<void>
+  deletePlaylist: (id: string) => Promise<void>
+  addToPlaylist: (id: string, trackIds: string[]) => Promise<void>
+  removeFromPlaylist: (id: string, trackId: string) => Promise<void>
+  reorderPlaylist: (id: string, trackIds: string[]) => Promise<void>
 }
 
 const msg = (e: unknown) =>
@@ -25,8 +32,8 @@ export const useLibrary = create<LibraryState>((set, get) => {
   const run = async (fn: () => Promise<unknown>) => {
     try {
       await fn()
-      const { tracks, folders } = await window.api.library.list()
-      set({ tracks, folders, error: null, loaded: true })
+      const { tracks, folders, playlists } = await window.api.library.list()
+      set({ tracks, folders, playlists, error: null, loaded: true })
     } catch (e) {
       set({ error: msg(e) })
     }
@@ -34,6 +41,7 @@ export const useLibrary = create<LibraryState>((set, get) => {
   return {
     tracks: [],
     folders: [],
+    playlists: [],
     loaded: false,
     error: null,
     load: () => run(async () => undefined),
@@ -44,6 +52,12 @@ export const useLibrary = create<LibraryState>((set, get) => {
     move: (id, folderId) => run(() => window.api.library.move(id, folderId)),
     createFolder: (name) => run(() => window.api.folders.create(name)),
     renameFolder: (id, name) => run(() => window.api.folders.rename(id, name)),
-    deleteFolder: (id) => run(() => window.api.folders.delete(id))
+    deleteFolder: (id) => run(() => window.api.folders.delete(id)),
+    createPlaylist: (name) => run(() => window.api.playlists.create(name)),
+    renamePlaylist: (id, name) => run(() => window.api.playlists.rename(id, name)),
+    deletePlaylist: (id) => run(() => window.api.playlists.delete(id)),
+    addToPlaylist: (id, trackIds) => run(() => window.api.playlists.add(id, trackIds)),
+    removeFromPlaylist: (id, trackId) => run(() => window.api.playlists.remove(id, trackId)),
+    reorderPlaylist: (id, trackIds) => run(() => window.api.playlists.reorder(id, trackIds))
   }
 })

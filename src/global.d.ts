@@ -1,12 +1,12 @@
 import type { LyricsResult } from '@shared/ipc'
-import type { OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
+import type { Playlist, OnlineResult, AiStatus, FolderSuggestion, Recommendation, UpdateState, DownloadJob, DownloadRequest, Folder, ToolStatus, Track } from '@shared/types'
 
 declare global {
   interface Window {
     api: {
       platform: string
       library: {
-        list: () => Promise<{ tracks: Track[]; folders: Folder[] }>
+        list: () => Promise<{ tracks: Track[]; folders: Folder[]; playlists: Playlist[] }>
         addFiles: () => Promise<Track[]>
         addDirectory: () => Promise<Track[]>
         remove: (id: string) => Promise<void>
@@ -41,6 +41,14 @@ declare global {
       lyrics: {
         get: (id: string, opts?: { refresh?: boolean }) => Promise<LyricsResult>
         importFile: (id: string) => Promise<LyricsResult | null>
+      }
+      playlists: {
+        create: (name: string) => Promise<string>
+        rename: (id: string, name: string) => Promise<void>
+        delete: (id: string) => Promise<void>
+        add: (id: string, trackIds: string[]) => Promise<void>
+        remove: (id: string, trackId: string) => Promise<void>
+        reorder: (id: string, trackIds: string[]) => Promise<void>
       }
       folders: {
         create: (name: string) => Promise<Folder>

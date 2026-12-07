@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { PLAYLIST_SCHEMA } from '../library/playlists'
 
 let db: DatabaseSync | null = null
 
@@ -31,6 +32,7 @@ export function getDb(): DatabaseSync {
       content TEXT NOT NULL,
       source TEXT NOT NULL
     );
+    ${PLAYLIST_SCHEMA}
   `)
   return db
 }

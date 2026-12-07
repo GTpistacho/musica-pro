@@ -2,7 +2,7 @@ import { dialog, ipcMain, net, protocol } from 'electron'
 import { pathToFileURL } from 'node:url'
 import { AUDIO_EXT, IPC, MEDIA_SCHEME, VIDEO_EXT } from '../../shared/ipc'
 import {
-  applySuggestion, createFolder, deleteFolder, ensureLibraryRoot, importDirectory, importPaths, isServable,
+  addToPlaylist, applySuggestion, createFolder, createPlaylist, deleteFolder, deletePlaylist, listPlaylists, removeFromPlaylist, renamePlaylist, reorderPlaylist, ensureLibraryRoot, importDirectory, importPaths, isServable,
   listFolders, listTracks, moveTrack, removeTrack, renameFolder, updateTrack
 } from '../services/library'
 import { aiStatus, recommend, saveKey, suggestOrganization } from '../services/ai'
@@ -35,7 +35,7 @@ export function setupMedia(): void {
 
   void ensureLibraryRoot()
 
-  ipcMain.handle(IPC.libraryList, () => ({ tracks: listTracks(), folders: listFolders() }))
+  ipcMain.handle(IPC.libraryList, () => ({ tracks: listTracks(), folders: listFolders(), playlists: listPlaylists() }))
   ipcMain.handle(IPC.libraryAddFiles, async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog({
       title: 'Añadir música o video',
@@ -87,6 +87,16 @@ export function setupMedia(): void {
     })
     return canceled ? null : importLrcFile(String(id), filePaths[0])
   })
+  ipcMain.handle(IPC.playlistsCreate, (_e, name: string) => createPlaylist(String(name ?? '')))
+  ipcMain.handle(IPC.playlistsRename, (_e, id: string, name: string) => renamePlaylist(String(id), String(name ?? '')))
+  ipcMain.handle(IPC.playlistsDelete, (_e, id: string) => deletePlaylist(String(id)))
+  ipcMain.handle(IPC.playlistsAdd, (_e, id: string, ids: string[]) =>
+    addToPlaylist(String(id), Array.isArray(ids) ? ids.map(String) : [])
+  )
+  ipcMain.handle(IPC.playlistsRemove, (_e, id: string, trackId: string) => removeFromPlaylist(String(id), String(trackId)))
+  ipcMain.handle(IPC.playlistsReorder, (_e, id: string, ids: string[]) =>
+    reorderPlaylist(String(id), Array.isArray(ids) ? ids.map(String) : [])
+  )
   ipcMain.handle(IPC.foldersCreate, (_e, name: string) => createFolder(String(name)))
   ipcMain.handle(IPC.foldersRename, (_e, id: string, name: string) => renameFolder(String(id), String(name)))
   ipcMain.handle(IPC.foldersDelete, (_e, id: string) => deleteFolder(String(id)))

@@ -76,3 +76,9 @@ export interface OnlineResult {
   thumbnail: string | null
   url: string
 }
+
+export interface Playlist {
+  id: string
+  name: string
+  trackIds: string[] // en orden de reproducción
+}

@@ -6,6 +6,7 @@ import { basename, extname, join, resolve, sep } from 'node:path'
 import { AUDIO_EXT, MEDIA_SCHEME, VIDEO_EXT } from '../../../shared/ipc'
 import type { Folder, Track } from '../../../shared/types'
 import { getDb } from '../database'
+import * as pl from './playlists'
 
 export const libraryRoot = () => join(app.getPath('music'), 'Musica.Pro')
 export const coversDir = () => join(app.getPath('userData'), 'covers')
@@ -227,3 +228,12 @@ export async function applySuggestion(name: string, trackIds: string[]): Promise
   const folder = existing ?? (await createFolder(name))
   for (const id of trackIds) await moveTrack(String(id), folder.id)
 }
+
+// ---------- Playlists virtuales (no mueven archivos) ----------
+export const listPlaylists = () => pl.listPlaylists(getDb())
+export const createPlaylist = (name: string) => pl.createPlaylist(getDb(), name)
+export const renamePlaylist = (id: string, name: string) => pl.renamePlaylist(getDb(), id, name)
+export const deletePlaylist = (id: string) => pl.deletePlaylist(getDb(), id)
+export const addToPlaylist = (id: string, trackIds: string[]) => pl.addToPlaylist(getDb(), id, trackIds)
+export const removeFromPlaylist = (id: string, trackId: string) => pl.removeFromPlaylist(getDb(), id, trackId)
+export const reorderPlaylist = (id: string, ordered: string[]) => pl.reorderPlaylist(getDb(), id, ordered)

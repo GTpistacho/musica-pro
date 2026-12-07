@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Play, Trash2, Pencil, Music2 } from 'lucide-react'
 import type { Folder, Track } from '@shared/types'
 import { usePlayer } from '@/store/player'
@@ -7,9 +7,9 @@ import { useLibrary } from '@/store/library'
 export const fmtTime = (sec: number) =>
   sec > 0 ? `${Math.floor(sec / 60)}:${Math.floor(sec % 60).toString().padStart(2, '0')}` : '–'
 
-export default function TrackRow({ track, list, folders }: { track: Track; list: Track[]; folders: Folder[] }) {
+export default function TrackRow({ track, list, folders, actions }: { track: Track; list: Track[]; folders: Folder[]; actions?: ReactNode }) {
   const { playTrack, current } = usePlayer()
-  const { remove, update, move } = useLibrary()
+  const { remove, update, move, playlists, addToPlaylist } = useLibrary()
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(track.title)
   const [artist, setArtist] = useState(track.artist)
@@ -49,6 +49,19 @@ export default function TrackRow({ track, list, folders }: { track: Track; list:
         </button>
       )}
 
+      {playlists.length > 0 && (
+        <select
+          aria-label="Añadir a playlist"
+          value=""
+          onChange={(e) => e.target.value && void addToPlaylist(e.target.value, [track.id])}
+          className="bg-black text-xs text-muted rounded px-1 py-1 max-w-32"
+        >
+          <option value="">+ Playlist</option>
+          {playlists.map((p) => (
+            <option key={p.id} value={p.id} disabled={p.trackIds.includes(track.id)}>{p.name}</option>
+          ))}
+        </select>
+      )}
       <select
         aria-label="Mover a carpeta"
         value={track.folderId ?? ''}
@@ -68,6 +81,7 @@ export default function TrackRow({ track, list, folders }: { track: Track; list:
 
       <span className="text-xs text-muted w-10 text-right">{fmtTime(track.durationSec)}</span>
       <span className="text-[10px] text-muted uppercase w-10">{track.kind}</span>
+      {actions}
       <div className="flex gap-2 opacity-0 group-hover:opacity-100 text-muted">
         <button aria-label="Reproducir" onClick={() => playTrack(track, list)} className="hover:text-white"><Play size={15} /></button>
         <button aria-label="Editar metadatos" onClick={() => setEditing(true)} className="hover:text-white"><Pencil size={15} /></button>
